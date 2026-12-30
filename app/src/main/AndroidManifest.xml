@@ -5,8 +5,10 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <application android:name=".OrbitApp" android:label="@string/app_name"
-        android:allowBackup="false" android:icon="@drawable/orbit"
+        android:allowBackup="false" android:dataExtractionRules="@xml/data_rules" android:icon="@drawable/orbit"
         android:theme="@style/AppTheme" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true"
             android:windowSoftInputMode="adjustResize" android:launchMode="singleTop">
@@ -15,6 +17,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <service android:name=".audio.SoundService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
         <service android:name=".timer.FocusService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-started Pomodoro countdown with lock-screen pause control. Stops on pause or completion."/>

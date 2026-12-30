@@ -131,6 +131,7 @@ fun FocusPage(s: Screen, vm: StudyModel) {
             LinearProgressIndicator(progress={ (count.toFloat()/s.prefs.goal).coerceAtMost(1f) },
                 modifier=Modifier.fillMaxWidth(),trackColor=Edge)
         }
+        dev.orbit.study.audio.Ambience(vm)
         dev.orbit.study.settings.Permissions()
     }
  

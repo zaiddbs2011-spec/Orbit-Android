@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface StudyDao {
+    @Query("SELECT * FROM PendingOptions WHERE id=1") suspend fun handoff(): PendingOptions?
+    @Upsert suspend fun stage(row: PendingOptions)
+    @Query("DELETE FROM PendingOptions") suspend fun clearHandoff()
     @Query("SELECT * FROM Subject ORDER BY name COLLATE NOCASE") fun subjects(): Flow<List<Subject>>
     @Query("SELECT * FROM Task ORDER BY done, due IS NULL, due, title COLLATE NOCASE") fun tasks(): Flow<List<Task>>
     @Query("SELECT * FROM Session ORDER BY ended DESC") fun sessions(): Flow<List<Session>>
@@ -32,12 +35,18 @@ interface StudyDao {
 }
 
 @Database(
-    entities = [Subject::class, Task::class, Revision::class, Session::class, Unlock::class, ClockState::class],
-    views = [Daily::class], version = 1, exportSchema = true
+    entities = [Subject::class, Task::class, Revision::class, Session::class, Unlock::class, ClockState::class, PendingOptions::class],
+    views = [Daily::class], version = 2, exportSchema = true
 )
 abstract class StudyDatabase : RoomDatabase() {
     abstract fun dao(): StudyDao
     companion object {
-        fun open(context: Context) = Room.databaseBuilder(context, StudyDatabase::class.java, "orbit.db").build()
+        val oneToTwo = object : androidx.room.migration.Migration(1,2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS PendingOptions (id INTEGER NOT NULL, json TEXT NOT NULL, PRIMARY KEY(id))")
+            }
+        }
+        fun open(context: Context) = Room.databaseBuilder(context, StudyDatabase::class.java, "orbit.db")
+            .addMigrations(oneToTwo).build()
     }
 }

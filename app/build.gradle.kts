@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
 }
 android {
@@ -25,6 +26,7 @@ android {
 kotlin { jvmToolchain(17) }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 dependencies {
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     implementation(platform("androidx.compose:compose-bom:2025.05.01"))
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.material3:material3")
@@ -41,4 +43,21 @@ dependencies {
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250107")
+}
+
+// Pin the same Android 14 runtime for every JVM integration test. Gradle resolves and
+// caches it from Maven Central instead of Robolectric fetching it during test execution.
+val androidTestRuntime by configurations.creating { isTransitive = false }
+dependencies {
+    androidTestRuntime("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+}
+val syncAndroidRuntime by tasks.registering(Sync::class) {
+    from(androidTestRuntime)
+    into(layout.buildDirectory.dir("test-runtime"))
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(syncAndroidRuntime)
+    systemProperty("robolectric.dependency.dir",layout.buildDirectory.dir("test-runtime").get().asFile.absolutePath)
+    systemProperty("robolectric.offline","true")
+    maxHeapSize = "1200m"
 }

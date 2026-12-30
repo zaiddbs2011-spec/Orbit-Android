@@ -7,6 +7,7 @@ import android.provider.Settings
 import androidx.room.withTransaction
 import dev.orbit.study.OrbitApp
 import dev.orbit.study.planner.revisions
+import dev.orbit.study.settings.applyPending
 import dev.orbit.study.insights.grant
 import dev.orbit.study.data.*
 import kotlinx.coroutines.*
@@ -19,6 +20,7 @@ fun OrbitApp.now() = Now(SystemClock.elapsedRealtime(),System.currentTimeMillis(
 
 // All writers share the same lock. History insert and state transition commit together.
 suspend fun OrbitApp.dispatch(cmd: Command, token: String? = null): ClockState = writes.withLock {
+    applyPending()
     val options = preferences.changes.first()
     val change = db.withTransaction {
         val old = dao.current() ?: ClockState()

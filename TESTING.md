@@ -21,3 +21,20 @@ Use a disposable test profile or export your data first. Note the phone model, A
 - Make a high-priority chapter with a deadline, an assignment and an ordinary task. Edit one, mark it done and combine all three filters. Link the chapter to a focus session before marking it done. Confirm a completed focus retains the original label after editing or deleting the subject.
 - Set a revision for a few minutes in the future. Edit its time. Lock the screen and check for one alert at the edited time. Toggle done, delete a second reminder and confirm that deleted and completed reminders stay silent.
 - Schedule a future revision, reboot, unlock and check delivery. Cover denied notifications and the reminder toggle. Verify that a pending due reminder is reconciled when permissions return.
+
+## 4 · Insights and achievements
+
+- Set goal and subject milestone to one. Complete a linked one-minute focus. Look for one minute today, one session, the subject, a highlighted heatmap cell, First Step, Goal Achiever and Subject Master. Check that another day without studying does not add a session.
+- Check the seven-day graph against history. Week starts Monday. Use Prev and Next to cross a month boundary. Skipped or interrupted rows and completed breaks never add to the graph.
+- Test the seven-day and ten-hour thresholds with automated tests instead of changing the device clock during a running timer.
+
+## 5 · Audio, preferences and backup
+
+- In airplane mode, play Rain, Forest, White noise, Fireplace and Piano for at least a minute each. Check loop transitions, volume, pause, resume, background playback, notification controls, headphones disconnect and Stop. Audio is independent of the timer.
+- Change the accent, animations, session lengths, goals, notifications, vibration and sound. Restart and verify persistence. Toggle revision alerts and check overdue reconciliation.
+- Export to local Downloads. Add an extra task, import the earlier backup and verify the extra task is gone and older data survives. Try a malformed JSON file. It must not change the live records. Start a timer and verify that restore is unavailable until the session ends.
+- For an upgrade test, install the prior build signed by the same key and add some records. Update in place, ensuring the app preserves them. The automated migration test exercises a database with the v1 table layout.
+
+## 6 · Device acceptance
+
+Repeat phases 1–5 with airplane mode on after installation. Test Android 8–12, 13, and 14 or newer where available, including at least one OEM with strict power management. Compare exact access on and off, notification permission on and off, normal and restricted battery modes, interruption while paused and process recreation. Keep a note of build SHA, phone, OS and result. A green CI build covers JVM and simulated Android checks only.

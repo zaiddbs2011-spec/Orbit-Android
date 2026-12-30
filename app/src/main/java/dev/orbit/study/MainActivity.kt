@@ -25,6 +25,7 @@ import dev.orbit.study.ui.*
 import dev.orbit.study.timer.*
 import dev.orbit.study.planner.PlannerPage
 import dev.orbit.study.data.Mode
+import dev.orbit.study.insights.*
 import kotlinx.coroutines.flow.*
 
 class MainActivity : ComponentActivity() {
@@ -60,9 +61,12 @@ class MainActivity : ComponentActivity() {
                         Crossfade(tab, Modifier.widthIn(max = 640.dp).fillMaxSize(),
                             animationSpec = tween(if (s.prefs.motion) 180 else 0),label = "Page") { key ->
                             holder.SaveableStateProvider(key) {
-                                if(key==0) FocusPage(s,vm) else if(key==1) PlannerPage(s,vm,if(intent.getIntExtra("tab",0)==1) 2 else 0) else Page {
-                                    Heading(titles[key], getString(R.string.app_name))
-                                    Tile { Info("Local workspace", "${s.plan.tasks.size} tasks · ${s.metrics.days.size} study days") }
+                                when(key) {
+                                    0 -> FocusPage(s,vm)
+                                    1 -> PlannerPage(s,vm,if(intent.getIntExtra("tab",0)==1) 2 else 0)
+                                    2 -> Insights(s)
+                                    3 -> Awards(s)
+                                    4 -> dev.orbit.study.settings.SettingsPage(s,vm)
                                 }
                             }
                         }

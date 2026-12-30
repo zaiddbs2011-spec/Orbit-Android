@@ -10,6 +10,7 @@ import org.json.JSONObject
 private val Context.store by preferencesDataStore("preferences")
 private val config = stringPreferencesKey("config_v1")
 
+@kotlinx.serialization.Serializable
 data class Options(
     val focus: Int = 25, val short: Int = 5, val long: Int = 15, val goal: Int = 4,
     val milestone: Int = 20, val accent: Int = 0, val chime: Boolean = true,
