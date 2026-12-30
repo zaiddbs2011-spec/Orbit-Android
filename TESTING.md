@@ -38,3 +38,9 @@ Use a disposable test profile or export your data first. Note the phone model, A
 ## 6 · Device acceptance
 
 Repeat phases 1–5 with airplane mode on after installation. Test Android 8–12, 13, and 14 or newer where available, including at least one OEM with strict power management. Compare exact access on and off, notification permission on and off, normal and restricted battery modes, interruption while paused and process recreation. Keep a note of build SHA, phone, OS and result. A green CI build covers JVM and simulated Android checks only.
+
+## Automated emulator checks
+
+Use **Actions → Android device checks → Run workflow** from a phone. This workflow runs on a fresh, disposable Android 14 emulator. It grants notifications and exact access on that emulator, enables airplane mode, plays the packaged audio, sends the notification action intents, waits through a real one-minute timer with the display off, checks completion and reminder notifications, restarts the emulator and verifies the database. See the device-reports artifact for instrumentation output. It runs on pushes that change device tests or their workflow. Use manual dispatch to test other changes.
+
+For an initial smoke test of any new APK, launch the app before adding personal data. Check the current build passed **Android APK** and open the latest **Android-reports** test report for the Compose UI test.

@@ -15,6 +15,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class ReminderTest {
+    @After fun closeDatabase() { ApplicationProvider.getApplicationContext<OrbitApp>().db.close() }
     @Test fun scheduledAndOverdue() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<OrbitApp>()
         val subject = Subject(name="Test",color=0)

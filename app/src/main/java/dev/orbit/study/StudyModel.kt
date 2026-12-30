@@ -15,7 +15,8 @@ data class Planner(val subjects: List<Subject>, val tasks: List<Task>, val revis
 data class Metrics(val sessions: List<Session>, val days: List<Daily>, val awards: List<Unlock>)
 data class Screen(val plan: Planner, val metrics: Metrics, val timer: ClockState, val prefs: Options)
 
-class StudyModel(val app: OrbitApp) : AndroidViewModel(app) {
+class StudyModel(application: android.app.Application) : AndroidViewModel(application) {
+    val app = application as OrbitApp
     private val dao = app.dao
     val messages = Channel<String>(Channel.BUFFERED)
     private val error = MutableStateFlow<String?>(null)

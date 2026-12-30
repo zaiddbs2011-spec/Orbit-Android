@@ -14,6 +14,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class StorageTest {
+    @After fun closeDatabase() { ApplicationProvider.getApplicationContext<OrbitApp>().db.close() }
     @Test fun persistenceAndHistory() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<OrbitApp>()
         val db = StudyDatabase.open(app)

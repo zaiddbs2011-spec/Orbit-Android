@@ -15,6 +15,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[34])
 class BackupTest {
+    @After fun closeDatabase() { ApplicationProvider.getApplicationContext<OrbitApp>().db.close() }
     @Test fun restoreValidatesBeforeReplacingAndPreservesData() = runBlocking {
         val app=ApplicationProvider.getApplicationContext<OrbitApp>()
         val sub=Subject(name="Café · विषय",color=0xff6688ff.toInt())
