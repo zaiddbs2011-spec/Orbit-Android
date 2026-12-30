@@ -2,7 +2,7 @@ package dev.orbit.study.settings
 
 import android.Manifest
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,7 +29,7 @@ fun Permissions(always: Boolean = false) {
     }
     fun open(intent: Intent) {
         runCatching { context.startActivity(intent) }.onFailure {
-            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
         }
     }
     if(always || !notificationsOn || !exact) Tile {
@@ -44,7 +44,7 @@ fun Permissions(always: Boolean = false) {
         if(!exact) {
             Text("Android may delay alerts while asleep. Allow exact alarms for more precise timing.",color=Soft)
             if(Build.VERSION.SDK_INT>=31) TextButton({
-                open(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:${context.packageName}")))
+                open(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,"package:${context.packageName}".toUri()))
             }) { Text("Alarms & reminders") }
         } else if(always) Text("Exact alarms available",color=Soft)
     }

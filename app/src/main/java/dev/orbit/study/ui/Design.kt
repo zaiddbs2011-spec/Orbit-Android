@@ -19,14 +19,15 @@ val Muted = Color(0xff888888)
 val Soft = Color(0xffb4b4b4)
 val Accents = listOf(0xffb58aff,0xff75adff,0xffff83c5,0xffff7474,0xffffa05a,0xff66dda0).map { Color(it) }
 val Hues = listOf("Purple","Blue","Pink","Red","Orange","Green")
-val Prefs = staticCompositionLocalOf { Options() }
+val LocalToday = compositionLocalOf { java.time.LocalDate.now() }
+val LocalOptions = staticCompositionLocalOf { Options() }
 val tint: Color @Composable get() = MaterialTheme.colorScheme.primary
 val Mono = FontFamily.Monospace
 
 @Composable
-fun OrbitTheme(options: Options, content: @Composable () -> Unit) {
+fun OrbitTheme(options: Options, today: java.time.LocalDate, content: @Composable () -> Unit) {
     val a = Accents[options.accent]
-    CompositionLocalProvider(Prefs provides options) {
+    CompositionLocalProvider(LocalOptions provides options,LocalToday provides today) {
         MaterialTheme(colorScheme = darkColorScheme(
             primary = a, onPrimary = Ink, background = Ink, onBackground = Color.White,
             surface = Panel, onSurface = Color.White, onSurfaceVariant = Soft, outline = Muted,
@@ -47,7 +48,7 @@ fun Heading(title: String, sub: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Eyebrow(sub, tint)
-            Text(title, fontSize = 34.sp, letterSpacing = (-1.1).sp, fontWeight = FontWeight.Medium)
+            Text(title, fontSize = 34.sp, lineHeight = 39.sp, letterSpacing = (-1.1).sp, fontWeight = FontWeight.Medium)
         }
         val accent = tint
         Canvas(Modifier.size(50.dp,38.dp)) {
@@ -67,21 +68,21 @@ fun Page(body: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-fun Tile(mod: Modifier = Modifier, body: @Composable ColumnScope.() -> Unit) {
-    Column(mod.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Panel)
+fun Tile(modifier: Modifier = Modifier, body: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Panel)
         .border(1.dp,Edge,RoundedCornerShape(24.dp)).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp), content = body)
 }
 
 @Composable
 fun Info(title: String, note: String) {
-    Text(title, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+    Text(title, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
     Text(note, color = Soft, fontSize = 14.sp, lineHeight = 21.sp)
 }
 
 @Composable
-fun Action(label: String, mod: Modifier = Modifier, enabled: Boolean = true, run: () -> Unit) {
-    Button(onClick = run, enabled = enabled, modifier = mod.heightIn(min = 52.dp),
+fun Action(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, run: () -> Unit) {
+    Button(onClick = run, enabled = enabled, modifier = modifier.heightIn(min = 52.dp),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
         Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }

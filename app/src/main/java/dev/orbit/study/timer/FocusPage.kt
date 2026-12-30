@@ -18,7 +18,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.orbit.study.*
 import dev.orbit.study.data.*
 import dev.orbit.study.ui.*
-import java.time.LocalDate
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.*
@@ -27,7 +32,7 @@ import kotlinx.coroutines.delay
 @Composable
 private fun Dial(c: ClockState) {
     val active = c.mode == Mode.RUNNING || c.mode == Mode.PAUSED
-    val length = if (active) c.length else Prefs.current.length(c.phase)
+    val length = if (active) c.length else LocalOptions.current.length(c.phase)
     val owner = LocalLifecycleOwner.current
     var left by remember(c,length) { mutableLongStateOf(if(active) c.remaining(SystemClock.elapsedRealtime()) else length) }
     // Only refresh the visible text. This coroutine cannot complete a session or write state.
@@ -39,10 +44,11 @@ private fun Dial(c: ClockState) {
             } while(left>0)
         }
     }
-    val ratio by animateFloatAsState(left.toFloat()/length,tween(if(Prefs.current.motion) 400 else 0),label="Ring")
+    val ratio by animateFloatAsState(left.toFloat()/length,tween(if(LocalOptions.current.motion) 400 else 0),label="Ring")
     val accent = tint
+    val diameter = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .38f).coerceIn(210f,314f).dp
     Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
-        BoxWithConstraints(Modifier.widthIn(max=314.dp).fillMaxWidth().aspectRatio(1f),contentAlignment=Alignment.Center) {
+        BoxWithConstraints(Modifier.widthIn(max=diameter).fillMaxWidth().aspectRatio(1f),contentAlignment=Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val r = size.minDimension/2
                 drawCircle(Brush.radialGradient(listOf(Ink,accent.copy(.07f),Ink),radius=r))
@@ -75,13 +81,34 @@ private fun Dial(c: ClockState) {
 @Composable
 fun FocusPage(s: Screen, vm: StudyModel) {
     val c = s.timer
-    val today = LocalDate.now()
+    val today = LocalToday.current
     val count = s.metrics.days.firstOrNull { it.day == today.toString() }?.sessions ?: 0
     var ask by remember(c.mode) { mutableStateOf<Command?>(null) }
+    val context=LocalContext.current
+    var consent by rememberSaveable { mutableStateOf(false) }
+    var explained by rememberSaveable { mutableStateOf(false) }
+    val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        vm.control(Command.START)
+    }
+    fun start() {
+        if (Build.VERSION.SDK_INT>=33 && !explained && !context.notifications.areNotificationsEnabled()) {
+            consent=true
+        } else vm.control(Command.START)
+    }
+    if(consent) AlertDialog(onDismissRequest={consent=false},
+        title={Text("Use lock-screen controls?")},
+        text={Text("Allow notifications for Pause, Resume and completion alerts while your phone is locked. You can also study without them.")},
+        dismissButton={TextButton({consent=false; explained=true; vm.control(Command.START)}) {Text("Start without")}},
+        confirmButton={TextButton({
+            consent=false
+            explained=true
+            if(Build.VERSION.SDK_INT>=33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else vm.control(Command.START)
+        }) {Text("Allow & start")}})
     var link by remember { mutableStateOf(false) }
     val active = c.mode in listOf(Mode.PAUSED,Mode.RUNNING)
     Page {
-        Heading(if(c.mode==Mode.FINISHED) "Session summary" else "Focus",
+        Heading(if(c.mode==Mode.FINISHED) "Summary" else "Focus",
             today.format(DateTimeFormatter.ofPattern("EEE  ·  dd MMM")))
         if (c.mode == Mode.FINISHED) {
             Tile {
@@ -90,9 +117,9 @@ fun FocusPage(s: Screen, vm: StudyModel) {
                     Outcome.COMPLETED -> "${c.previous?.title()} complete"
                     Outcome.SKIPPED -> "Session skipped"
                     else -> "Interrupted by restart"
-                },fontSize=26.sp)
+                },fontSize=26.sp,lineHeight=32.sp)
                 Text("Ready for ${c.phase.title().lowercase()}? You'll start the timer when you choose.",color=Soft)
-                Action("Start ${c.phase.title().lowercase()}",Modifier.fillMaxWidth()) { vm.control(Command.START) }
+                Action("Start ${c.phase.title().lowercase()}",Modifier.fillMaxWidth()) { start() }
                 TextButton({vm.control(Command.LATER)},Modifier.fillMaxWidth()) { Text("Later") }
             }
         } else {
@@ -109,11 +136,11 @@ fun FocusPage(s: Screen, vm: StudyModel) {
                 Mode.RUNNING -> "Pause"
                 else -> "Start ${c.phase.title().lowercase()}"
             },Modifier.fillMaxWidth()) {
-                vm.control(when(c.mode) {
-                    Mode.PAUSED -> Command.RESUME
-                    Mode.RUNNING -> Command.PAUSE
-                    else -> Command.START
-                })
+                when(c.mode) {
+                    Mode.PAUSED -> vm.control(Command.RESUME)
+                    Mode.RUNNING -> vm.control(Command.PAUSE)
+                    else -> start()
+                }
             }
             if(active) Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceEvenly) {
                 TextButton({ask=Command.RESET}) { Text("Reset",color=Soft) }
@@ -134,7 +161,7 @@ fun FocusPage(s: Screen, vm: StudyModel) {
         dev.orbit.study.audio.Ambience(vm)
         dev.orbit.study.settings.Permissions()
     }
- 
+
     ask?.let { action ->
         val label = if(action==Command.RESET) "Reset" else "Skip"
         Confirm("$label this session?","This attempt stays in history without focus credit.",label,{ask=null}) { vm.control(action) }

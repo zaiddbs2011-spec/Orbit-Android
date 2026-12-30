@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
 import androidx.activity.viewModels
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -30,17 +31,36 @@ import kotlinx.coroutines.flow.*
 
 class MainActivity : ComponentActivity() {
     private val vm by viewModels<StudyModel>()
+    private val day = MutableStateFlow(java.time.LocalDate.now())
     private val open = MutableSharedFlow<Int>(extraBufferCapacity = 1)
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         open.tryEmit(intent.getIntExtra("tab",0))
     }
-    override fun onResume() { super.onResume(); vm.recover() }
+    private val dates=object: android.content.BroadcastReceiver() {
+        override fun onReceive(context:android.content.Context,intent:android.content.Intent) {
+            day.value=java.time.LocalDate.now()
+        }
+    }
+    override fun onStart() {
+        super.onStart()
+        val filter=android.content.IntentFilter(android.content.Intent.ACTION_DATE_CHANGED).apply {
+            addAction(android.content.Intent.ACTION_TIME_CHANGED)
+            addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        androidx.core.content.ContextCompat.registerReceiver(this,dates,filter,androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+    override fun onStop() { unregisterReceiver(dates);super.onStop() }
+    override fun onResume() { super.onResume();day.value=java.time.LocalDate.now();vm.recover() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         setContent {
+            val today by day.collectAsStateWithLifecycle()
             val data by vm.screen.collectAsStateWithLifecycle()
             val error by vm.failure.collectAsStateWithLifecycle()
             val s = data
@@ -48,22 +68,31 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().background(Ink).padding(24.dp), contentAlignment = Alignment.Center) {
                     error?.let { Text(it,color = Color.White) } ?: CircularProgressIndicator(color = Accents[0])
                 }
-            } else OrbitTheme(s.prefs) {
+            } else OrbitTheme(s.prefs,today) {
                 var tab by rememberSaveable { mutableIntStateOf(intent.getIntExtra("tab",0)) }
                 val host = remember { SnackbarHostState() }
-                LaunchedEffect(Unit) { open.collect { tab = it } }
+                val holder = rememberSaveableStateHolder()
+                var reminderRequest by rememberSaveable { mutableIntStateOf(0) }
+                LaunchedEffect(Unit) {
+                    open.collect {
+                        if(it==1) {
+                            reminderRequest++
+                            holder.removeState(1)
+                        }
+                        tab = it
+                    }
+                }
                 LaunchedEffect(Unit) { vm.messages.receiveAsFlow().collect { host.showSnackbar(it) } }
                 LaunchedEffect(s.timer.mode) { if(s.timer.mode == Mode.FINISHED) tab = 0 }
                 BackHandler(tab != 0) { tab = 0 }
                 Scaffold(snackbarHost = { SnackbarHost(host) }, bottomBar = { Dock(tab) { tab = it } }) { padding ->
-                    val holder = rememberSaveableStateHolder()
                     Box(Modifier.fillMaxSize().padding(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
                         Crossfade(tab, Modifier.widthIn(max = 640.dp).fillMaxSize(),
                             animationSpec = tween(if (s.prefs.motion) 180 else 0),label = "Page") { key ->
                             holder.SaveableStateProvider(key) {
                                 when(key) {
                                     0 -> FocusPage(s,vm)
-                                    1 -> PlannerPage(s,vm,if(intent.getIntExtra("tab",0)==1) 2 else 0)
+                                    1 -> androidx.compose.runtime.key(reminderRequest) { PlannerPage(s,vm,if(intent.getIntExtra("tab",0)==1) 2 else 0) }
                                     2 -> Insights(s)
                                     3 -> Awards(s)
                                     4 -> dev.orbit.study.settings.SettingsPage(s,vm)
@@ -85,7 +114,7 @@ private fun Dock(selected: Int, go: (Int) -> Unit) {
         Row(Modifier.fillMaxWidth()) {
             titles.forEachIndexed { i, label ->
                 val on = i == selected
-                val a by animateFloatAsState(if (on) 1f else 0f, tween(if (Prefs.current.motion) 200 else 0),label = label)
+                val a by animateFloatAsState(if (on) 1f else 0f, tween(if (LocalOptions.current.motion) 200 else 0),label = label)
                 val color = androidx.compose.ui.graphics.lerp(Soft,tint,a)
                 Column(Modifier.weight(1f).heightIn(min = 74.dp)
                     .selectable(on,role = Role.Tab) { go(i) }.semantics { contentDescription = label },

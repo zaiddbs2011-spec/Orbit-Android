@@ -28,12 +28,8 @@ private fun StudyModel.mutate(change: suspend StudyDao.() -> Unit) = perform {
             dao.change()
             // Retain active snapshots. Resolve edits for future sessions.
             val c = dao.current() ?: return@withTransaction
-            if(c.mode==Mode.READY || c.mode==Mode.FINISHED) {
-                val task = dao.tasks().first().find { it.id==c.taskId }
-                val key = if(task!=null) task.subjectId else c.subjectId
-                val sub = dao.subjects().first().find { it.id==key }
-                dao.save(c.copy(taskId=task?.id,taskName=task?.title,subjectId=sub?.id,subjectName=sub?.name))
-            }
+            val refreshed=dao.refreshLink(c)
+            if(c!=refreshed) dao.save(refreshed)
         }
     }
     app.revisions()

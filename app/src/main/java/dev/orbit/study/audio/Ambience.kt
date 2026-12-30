@@ -17,7 +17,7 @@ fun Ambience(vm:StudyModel) {
     val context=LocalContext.current
     val state by Sound.state.collectAsStateWithLifecycle()
     var selected by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.track ?: Track.RAIN) }
-    val saved=Prefs.current.volume
+    val saved=LocalOptions.current.volume
     var volume by remember(saved) { mutableFloatStateOf(saved.toFloat()) }
     LaunchedEffect(state.track) { state.track?.let {selected=it} }
     fun send(action:String) {

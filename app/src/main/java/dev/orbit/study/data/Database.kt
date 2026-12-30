@@ -9,6 +9,8 @@ interface StudyDao {
     @Query("SELECT * FROM PendingOptions WHERE id=1") suspend fun handoff(): PendingOptions?
     @Upsert suspend fun stage(row: PendingOptions)
     @Query("DELETE FROM PendingOptions") suspend fun clearHandoff()
+    @Query("SELECT * FROM Task WHERE id=:id") suspend fun taskById(id:String):Task?
+    @Query("SELECT * FROM Subject WHERE id=:id") suspend fun subjectById(id:String):Subject?
     @Query("SELECT * FROM Subject ORDER BY name COLLATE NOCASE") fun subjects(): Flow<List<Subject>>
     @Query("SELECT * FROM Task ORDER BY done, due IS NULL, due, title COLLATE NOCASE") fun tasks(): Flow<List<Task>>
     @Query("SELECT * FROM Session ORDER BY ended DESC") fun sessions(): Flow<List<Session>>
@@ -49,4 +51,13 @@ abstract class StudyDatabase : RoomDatabase() {
         fun open(context: Context) = Room.databaseBuilder(context, StudyDatabase::class.java, "orbit.db")
             .addMigrations(oneToTwo).build()
     }
+}
+
+// Only prepare future sessions from live records. Never rewrite a running session or its history.
+suspend fun StudyDao.refreshLink(c:ClockState):ClockState {
+    if(c.mode==Mode.RUNNING || c.mode==Mode.PAUSED) return c
+    val task=c.taskId?.let { taskById(it) }
+    val key=if(task!=null) task.subjectId else c.subjectId
+    val subject=key?.let { subjectById(it) }
+    return c.copy(taskId=task?.id,taskName=task?.title,subjectId=subject?.id,subjectName=subject?.name)
 }

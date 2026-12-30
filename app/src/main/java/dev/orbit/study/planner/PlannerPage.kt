@@ -65,8 +65,10 @@ private fun Record(title: String, detail: String, notes: String, color: Color, d
         else "This removes the item. Study history stays.","Delete",{confirm=false},delete)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlannerPage(s: Screen, vm: StudyModel, startSection: Int) {
+    val today=LocalToday.current
     val p=s.plan
     val sections=listOf("Tasks","Subjects","Revisions")
     var section by rememberSaveable { mutableIntStateOf(startSection) }
@@ -96,7 +98,7 @@ fun PlannerPage(s: Screen, vm: StudyModel, startSection: Int) {
         when(section) {
             0 -> {
                 item {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
                         Choose("Subject",filter,listOf(null)+p.subjects.map { it.id },{sub(it)?.name ?: "All"}) {subject=it}
                         Choose("Priority",priority,listOf(null)+Priority.entries,{it?.name?.label() ?: "All"}) {priority=it}
                         Choose("Status",status,listOf(null,false,true),{when(it){true->"Done";false->"Open";null->"All"}}) {status=it}
@@ -107,7 +109,7 @@ fun PlannerPage(s: Screen, vm: StudyModel, startSection: Int) {
                 items(tasks,key={it.id}) { t ->
                     val subjectRow=sub(t.subjectId)
                     val info=listOfNotNull(t.kind.name.label(),subjectRow?.name,t.priority.name.label(),
-                        t.due?.let { if(!t.done && LocalDate.parse(it)<LocalDate.now()) "Overdue $it" else "Due $it" }).joinToString("  ·  ")
+                        t.due?.let { if(!t.done && LocalDate.parse(it)<today) "Overdue $it" else "Due $it" }).joinToString("  ·  ")
                     Record(t.title,info,t.notes,subjectRow?.let {Color(it.color)} ?: Soft,t.done,
                         {vm.put(t.copy(done=!t.done))},{editing=t.id},{vm.drop(t)})
                 }

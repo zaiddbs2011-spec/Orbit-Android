@@ -61,4 +61,17 @@ class StorageTest {
         assertEquals(1,app.dao.sessions().first().size)
         assertEquals(1,app.dao.days().first().single().sessions)
     }
+
+    @Test fun deletionDuringFocusKeepsOnlyTheHistoricalSnapshot() = runBlocking {
+        val app=ApplicationProvider.getApplicationContext<OrbitApp>()
+        val sub=Subject(name="Original",color=-1)
+        app.dao.save(sub)
+        app.dao.save(ClockState(subjectId=sub.id,subjectName=sub.name))
+        val clock=app.dispatch(Command.START)
+        app.dao.remove(sub)
+        app.dao.save(clock.copy(deadline=app.now().elapsed-1))
+        val next=app.dispatch(Command.CHECK)
+        assertNull(next.subjectId)
+        assertEquals("Original",app.dao.sessions().first().single().subjectName)
+    }
 }

@@ -27,8 +27,9 @@ suspend fun OrbitApp.dispatch(cmd: Command, token: String? = null): ClockState =
         val next = Engine.apply(old,if(token == null || token == old.token) cmd else Command.CHECK,now(),options)
         next.record?.let { dao.record(it) }
         if (next.record?.outcome==Outcome.COMPLETED && next.record.phase==Phase.FOCUS) dao.grant(options,next.record.ended)
-        if (old != next.clock) dao.save(next.clock)
-        next
+        val updated = if(next.record!=null) dao.refreshLink(next.clock) else next.clock
+        if (old != updated) dao.save(updated)
+        next.copy(clock=updated)
     }
     val c = change.clock
     schedule(BELL,c.deadline.takeIf { c.mode == Mode.RUNNING })

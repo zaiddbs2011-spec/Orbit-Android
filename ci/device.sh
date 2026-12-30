@@ -14,6 +14,9 @@ run_test() {
   adb shell am instrument -w -r -e class "dev.orbit.study.DeviceTest#$1" dev.orbit.study.test/androidx.test.runner.AndroidJUnitRunner | tee "device-reports/$1.txt"
   grep -q 'OK (1 test)' "device-reports/$1.txt"
 }
+adb shell am start -W dev.orbit.study/.MainActivity
+sleep 4
+adb exec-out screencap -p > device-reports/focus.png
 run_test background
 adb reboot
 adb wait-for-device

@@ -44,6 +44,9 @@ class DeviceTest {
             until(track.title) { Sound.state.value==AudioState(track,true) }
             delay(300)
         }
+        Sound.send(app,"volume",volume=12)
+        delay(400)
+        assertTrue(Sound.state.value.playing)
         Sound.send(app,"pause")
         until("audio pause") { !Sound.state.value.playing }
         assertTrue(Sound.state.value.position>0)

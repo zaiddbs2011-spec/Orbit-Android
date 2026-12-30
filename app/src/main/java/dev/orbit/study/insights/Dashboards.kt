@@ -29,7 +29,7 @@ private fun summary(s:Screen, today:LocalDate) = remember(s.metrics.sessions,s.p
 
 @Composable
 fun Insights(s:Screen) {
-    val today=LocalDate.now()
+    val today=LocalToday.current
     val stats=summary(s,today)
     val week=today.minusDays(today.dayOfWeek.value-1L)
     val day=stats.byDate[today]
@@ -140,7 +140,7 @@ fun Insights(s:Screen) {
 
 @Composable
 fun Awards(s:Screen) {
-    val badges=summary(s,LocalDate.now()).badges
+    val badges=summary(s,LocalToday.current).badges
     val earned=s.metrics.awards.map {it.badge}.toSet()
     Page {
         Heading("Achievements","${badges.count { it.earned || it.name in earned }} / ${badges.size} unlocked")
